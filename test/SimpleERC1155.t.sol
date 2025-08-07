@@ -1,0 +1,133 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.29;
+
+
+import {ERC1155} from "lib/openzeppelin-contracts/contracts/token/ERC1155/ERC1155.sol";
+import {SimpleERC1155} from "../src/SimpleERC1155.sol";
+import {Test, console2} from "forge-std/Test.sol";
+// Add this import:
+import {ERC1155Holder} from "lib/openzeppelin-contracts/contracts/token/ERC1155/utils/ERC1155Holder.sol";
+
+
+contract SimpleERC1155Test is Test, ERC1155Holder {
+    SimpleERC1155 public Token;
+
+    function setUp() public {
+        Token = new SimpleERC1155("");
+        // Mint initial tokens
+
+        // Token.mintToken(address(this), Token.Gold_ID(), 1000, "");
+        // Token.mintToken(address(this), Token.Silver_ID(), 1000, "");
+        // Token.mintToken(address(this), Token.Bronze_ID(), 1000, "");
+
+        // constructor already mints initial tokens ^^^^^
+    }
+
+
+    function testMintToken() public {
+        //arrange 
+        address to = address(0x123);
+        uint256 id = Token.Gold_ID();
+        uint256 amount = 100;
+        bytes memory data = "";
+
+        // Act
+        vm.expectEmit(true, true, true, true);
+        Token.mintToken(to, id, amount, data);
+
+        // assert 
+        assertEq(Token.balanceOf(to, id), amount, "ERC1155: mint to the zero address");
+    }
+
+
+    function testInitialBalances() public {
+        // arrange 
+        address owner = address(this);
+        uint256 goldBalance = Token.balanceOf(owner, Token.Gold_ID());
+        uint256 silverBalance = Token.balanceOf(owner, Token.Silver_ID());
+        uint256 bronzeBalance = Token.balanceOf(owner, Token.Bronze_ID());  
+
+        //act
+        assertEq(goldBalance, 1000, "Initial Gold balance should be 1000");
+        assertEq(silverBalance, 1000, "Initial Silver balance should be 1000");
+        assertEq(bronzeBalance, 1000, "Initial Bronze balance should be 1000");
+
+    
+    }
+
+
+
+    function testCannotMintInvalidTokens() public {
+        // arrange 
+        uint256 invalidId = 99;
+
+        //act 
+        vm.expectRevert("Invalid token ID");
+        Token.mintToken(msg.sender, invalidId, 100, "");
+    }
+
+
+    function testMintTOMultipeAddresses() public {
+        //arrange 
+        address goldReceiver = address(0x111);
+        address goldReceiver2 = address(0x222);
+
+
+        // Act
+        Token.mintToken(goldReceiver, Token.Gold_ID(), 100, "");
+        Token.mintToken(goldReceiver2, Token.Gold_ID(), 200, "");
+
+        // assert
+        assertEq(Token.balanceOf(goldReceiver, Token.Gold_ID()), 100, "Gold balance for first receiver should be 100");
+        assertEq(Token.balanceOf(goldReceiver2, Token.Gold_ID()), 200, "Gold balance for second receiver should be 200");
+    } 
+
+
+    function testTransfercTokens() public {
+        // arrange 
+        
+        address from = address(this);
+        uint256 id = Token.Gold_ID();
+        uint256 amount = 100;
+        bytes memory data = "";
+
+
+        address to = address(0x456);
+
+        // act mint tokens 
+        Token.mintToken(from, id, amount, data);
+        // act transfer tokens
+        Token.safeTransferFrom(from, to, id, amount, data);
+        // assert balances
+        assertEq(Token.balanceOf(from, id), 1100 - amount, "From address should have reduced balance");
+        assertEq(Token.balanceOf(to, id), amount, "To address should have received tokens");
+    }
+}
+
+
+
+
+/*
+function safeTransferFrom(
+        address from,
+        address to,
+        uint256 id,
+        uint256 amount,
+        bytes memory data
+    ) public virtual override {
+        require(
+            from == _msgSender() || isApprovedForAll(from, _msgSender()),
+            "ERC1155: caller is not token owner or approved"
+        );
+        _safeTransferFrom(from, to, id, amount, data);
+    }
+
+*/
+
+/*function mintToken(address to, uint256 id, uint256 amount, bytes memory data) public {
+        require(id == Gold_ID || id == Silver_ID || id == Bronze_ID, "Invalid token ID");
+        _mint(to, id, amount, data);
+
+    } 
+
+*/
