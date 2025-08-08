@@ -102,32 +102,61 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
         assertEq(Token.balanceOf(from, id), 1100 - amount, "From address should have reduced balance");
         assertEq(Token.balanceOf(to, id), amount, "To address should have received tokens");
     }
-}
+
+    function testBatchTransfer() public {
+        // arrange 
+        address from = address(this);
+        address to = address(0x123);
+
+        uint256[] memory ids = new uint256[](3);
+        ids[0] = Token.Gold_ID();
+        ids[1] = Token.Silver_ID();
+        ids[2] = Token.Bronze_ID();
+
+        uint256[] memory amounts = new uint256[](3);
+        amounts[0] = 100;
+        amounts[1] = 200;
+        amounts[2] = 300;
+
+        bytes memory data = "";
+
+        // act mint tokens
+        Token.safeBatchTransferFrom(from, to, ids, amounts, data);
 
 
+        //assert
+        assertEq(Token.balanceOf(from, Token.Gold_ID()), 1000 - amounts[0], "From address should have reduced Gold balance");
+        assertEq(Token.balanceOf(from, Token.Silver_ID()), 1000 - amounts[1], "From address should have reduced Silver balance");
+        assertEq(Token.balanceOf(from, Token.Bronze_ID()), 1000 - amounts[2], "From address should have reduced Bronze balance");   
 
-
-/*
-function safeTransferFrom(
-        address from,
-        address to,
-        uint256 id,
-        uint256 amount,
-        bytes memory data
-    ) public virtual override {
-        require(
-            from == _msgSender() || isApprovedForAll(from, _msgSender()),
-            "ERC1155: caller is not token owner or approved"
-        );
-        _safeTransferFrom(from, to, id, amount, data);
     }
 
-*/
 
-/*function mintToken(address to, uint256 id, uint256 amount, bytes memory data) public {
-        require(id == Gold_ID || id == Silver_ID || id == Bronze_ID, "Invalid token ID");
-        _mint(to, id, amount, data);
 
-    } 
+    function testApprovalAndTransfer() public {
+        //arrange 
+        address operator = address(0x789);
+        address from = address(this);
+        address to = address(0x456);
+        bytes memory data = "";
+        uint256 id = Token.Gold_ID();
+        uint256 amount = 100;
+
+        Token.setApprovalForAll(operator, true);
+        vm.prank(operator);
+
+        Token.safeTransferFrom(from, to, id, amount, data);
+
+        // assert
+        assertEq(Token.balanceOf(to, id), amount, "To address should have received tokens");
+        assertEq(Token.balanceOf(from, id), 1000 - amount, "From address should have reduced balance");
+        assertTrue(Token.isApprovedForAll(from, operator), "Operator should be approved for all");
+    }
+}
+
+/*
+ function setApprovalForAll(address operator, bool approved) public virtual override {
+        _setApprovalForAll(_msgSender(), operator, approved);
+    }
 
 */
