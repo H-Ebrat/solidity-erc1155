@@ -40,7 +40,7 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
     }
 
 
-    function testInitialBalances() public {
+    function testInitialBalances() public view {
         // arrange 
         address owner = address(this);
         uint256 goldBalance = Token.balanceOf(owner, Token.Gold_ID());
@@ -152,11 +152,86 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
         assertEq(Token.balanceOf(from, id), 1000 - amount, "From address should have reduced balance");
         assertTrue(Token.isApprovedForAll(from, operator), "Operator should be approved for all");
     }
+
+
+
+    function testBatchMintTokens() public {
+        //arrange
+        address owner = address(this);
+        address to= address(0x123);
+        uint256[] memory ids = new uint256[](3);
+        ids[0] = Token.Gold_ID();
+        ids[1] = Token.Silver_ID();
+        ids[2] = Token.Bronze_ID();
+        uint256[] memory amounts = new uint256[](3);
+        amounts[0] = 100;
+        amounts[1] = 200;
+        amounts[2] = 300;
+        bytes memory data = "";
+
+        // act
+        vm.prank(owner);
+        Token.batchMintToken(to, ids, amounts, data);
+
+        // assert
+        assertEq(Token.balanceOf(to, Token.Gold_ID()), 100, "To address should have Gold balance of 100");
+        assertEq(Token.balanceOf(to, Token.Silver_ID()), 200, "To address should have Silver balance of 200");
+        assertEq(Token.balanceOf(to, Token.Bronze_ID()), 300, "To address should have Bronze balance of 300");
+
+    }
+
+
+
+    function testBatchBurnToken () public {
+        //arrange 
+        address owner = address(this);
+        address to = address(this);
+        uint256[] memory ids = new uint256[](3);
+        ids[0] = Token.Gold_ID();
+        ids[1] = Token.Silver_ID();     
+        ids[2] = Token.Bronze_ID();
+
+        uint256[] memory amounts = new uint256[](3);
+        amounts[0] = 100;
+        amounts[1] = 200;
+        amounts[2] = 300;
+        bytes memory data = "";
+
+        // act 
+        vm.prank(owner);
+        Token.batchMintToken(to, ids, amounts, data);
+
+        Token.batchBurnToken(owner, ids, amounts);
+
+        // assert
+        assertEq(Token.balanceOf(owner, Token.Gold_ID()), 1000 , "Owner should have reduced Gold balance");
+        assertEq(Token.balanceOf(owner, Token.Silver_ID()), 1000, "Owner should have reduced Silver balance");
+        assertEq(Token.balanceOf(owner, Token.Bronze_ID()), 1000, "Owner should have reduced Bronze balance");
+    }
+
 }
 
 /*
- function setApprovalForAll(address operator, bool approved) public virtual override {
-        _setApprovalForAll(_msgSender(), operator, approved);
+
+
+    function batchBurnToken(
+        address account,
+        uint256[] memory ids,
+        uint256[] memory amounts
+    ) public onlyOwner {
+        require(account != address(0),"ERC1155: burn from the zero address");
+        require(ids.length > 0, "ERC1155: no token IDs provided");
+        require(amounts.length > 0, "ERC1155: no amounts provided");
+        require(ids.length == amounts.length, "IDs and amounts length mismatch");
+
+        for(uint256 i = 0; i < ids.length; i++) {
+            require(ids[i] == Gold_ID || ids[i] == Silver_ID || ids[i] == Bronze_ID, "Invalid token ID");
+        }
+        _burnBatch(account, ids, amounts);
     }
+
+
+
+
 
 */
