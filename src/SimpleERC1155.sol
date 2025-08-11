@@ -3,14 +3,20 @@ pragma solidity ^0.8.29;
 
 import {Ownable} from "lib/openzeppelin-contracts/contracts/access/Ownable.sol";
 import {ERC1155} from "lib/openzeppelin-contracts/contracts/token/ERC1155/ERC1155.sol";
+import {Pausable} from "lib/openzeppelin-contracts/contracts/security/Pausable.sol";
 // import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 
-contract SimpleERC1155 is ERC1155, Ownable {
+contract SimpleERC1155 is ERC1155, Ownable, Pausable {
     uint256 public constant Gold_ID = 0;
     uint256 public constant Silver_ID = 1;
     uint256 public constant Bronze_ID = 2;
 
     event TokenMinted(address indexed to, uint256 indexed id, uint256 amount, bytes data);
+
+    // modifier whenNotPaused() {
+    //     require(!paused(), "Contract is paused");
+    //     _;
+    // }
 
     constructor(string memory uri) ERC1155(uri) {
         _mint(msg.sender, Gold_ID, 1000, "");
@@ -18,7 +24,7 @@ contract SimpleERC1155 is ERC1155, Ownable {
         _mint(msg.sender, Bronze_ID, 1000, "");
     }
 
-    function mintToken(address to, uint256 id, uint256 amount, bytes memory data) public {
+    function mintToken(address to, uint256 id, uint256 amount, bytes memory data) public whenNotPaused {
         require(id == Gold_ID || id == Silver_ID || id == Bronze_ID, "Invalid token ID");
         _mint(to, id, amount, data);
         emit TokenMinted(to, id, amount, data);
@@ -27,6 +33,7 @@ contract SimpleERC1155 is ERC1155, Ownable {
     function batchMintToken(address to, uint256[] memory ids, uint256[] memory amounts, bytes memory data)
         public
         onlyOwner
+        whenNotPaused
     {
         require(to != address(0), "ERC1155: mint to the zero address");
         require(ids.length > 0, "ERC1155: no token IDs provided");
@@ -41,7 +48,11 @@ contract SimpleERC1155 is ERC1155, Ownable {
         }
     }
 
-    function batchBurnToken(address account, uint256[] memory ids, uint256[] memory amounts) public onlyOwner {
+    function batchBurnToken(address account, uint256[] memory ids, uint256[] memory amounts)
+        public
+        onlyOwner
+        whenNotPaused
+    {
         require(account != address(0), "ERC1155: burn from the zero address");
         require(ids.length > 0, "ERC1155: no token IDs provided");
         require(amounts.length > 0, "ERC1155: no amounts provided");
@@ -51,5 +62,24 @@ contract SimpleERC1155 is ERC1155, Ownable {
             require(ids[i] == Gold_ID || ids[i] == Silver_ID || ids[i] == Bronze_ID, "Invalid token ID");
         }
         _burnBatch(account, ids, amounts);
+    }
+
+    function _beforeTokenTransfer(
+        address operator,
+        address from,
+        address to,
+        uint256[] memory ids,
+        uint256[] memory amounts,
+        bytes memory data
+    ) internal override whenNotPaused {
+        super._beforeTokenTransfer(operator, from, to, ids, amounts, data);
+    }
+
+    function pauseContract() public onlyOwner {
+        _pause();
+    }
+
+    function unpauseContract() public onlyOwner {
+        _unpause();
     }
 }

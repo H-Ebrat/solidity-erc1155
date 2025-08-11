@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.29;
 
-
 import {ERC1155} from "lib/openzeppelin-contracts/contracts/token/ERC1155/ERC1155.sol";
 import {SimpleERC1155} from "../src/SimpleERC1155.sol";
 import {Test, console2} from "forge-std/Test.sol";
 // Add this import:
 import {ERC1155Holder} from "lib/openzeppelin-contracts/contracts/token/ERC1155/utils/ERC1155Holder.sol";
-
 
 contract SimpleERC1155Test is Test, ERC1155Holder {
     SimpleERC1155 public Token;
@@ -23,9 +21,8 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
         // constructor already mints initial tokens ^^^^^
     }
 
-
     function testMintToken() public {
-        //arrange 
+        //arrange
         address to = address(0x123);
         uint256 id = Token.Gold_ID();
         uint256 amount = 100;
@@ -35,43 +32,36 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
         vm.expectEmit(true, true, true, true);
         Token.mintToken(to, id, amount, data);
 
-        // assert 
+        // assert
         assertEq(Token.balanceOf(to, id), amount, "ERC1155: mint to the zero address");
     }
 
-
     function testInitialBalances() public view {
-        // arrange 
+        // arrange
         address owner = address(this);
         uint256 goldBalance = Token.balanceOf(owner, Token.Gold_ID());
         uint256 silverBalance = Token.balanceOf(owner, Token.Silver_ID());
-        uint256 bronzeBalance = Token.balanceOf(owner, Token.Bronze_ID());  
+        uint256 bronzeBalance = Token.balanceOf(owner, Token.Bronze_ID());
 
         //act
         assertEq(goldBalance, 1000, "Initial Gold balance should be 1000");
         assertEq(silverBalance, 1000, "Initial Silver balance should be 1000");
         assertEq(bronzeBalance, 1000, "Initial Bronze balance should be 1000");
-
-    
     }
 
-
-
     function testCannotMintInvalidTokens() public {
-        // arrange 
+        // arrange
         uint256 invalidId = 99;
 
-        //act 
+        //act
         vm.expectRevert("Invalid token ID");
         Token.mintToken(msg.sender, invalidId, 100, "");
     }
 
-
     function testMintTOMultipeAddresses() public {
-        //arrange 
+        //arrange
         address goldReceiver = address(0x111);
         address goldReceiver2 = address(0x222);
-
 
         // Act
         Token.mintToken(goldReceiver, Token.Gold_ID(), 100, "");
@@ -80,21 +70,19 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
         // assert
         assertEq(Token.balanceOf(goldReceiver, Token.Gold_ID()), 100, "Gold balance for first receiver should be 100");
         assertEq(Token.balanceOf(goldReceiver2, Token.Gold_ID()), 200, "Gold balance for second receiver should be 200");
-    } 
-
+    }
 
     function testTransfercTokens() public {
-        // arrange 
-        
+        // arrange
+
         address from = address(this);
         uint256 id = Token.Gold_ID();
         uint256 amount = 100;
         bytes memory data = "";
 
-
         address to = address(0x456);
 
-        // act mint tokens 
+        // act mint tokens
         Token.mintToken(from, id, amount, data);
         // act transfer tokens
         Token.safeTransferFrom(from, to, id, amount, data);
@@ -104,7 +92,7 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
     }
 
     function testBatchTransfer() public {
-        // arrange 
+        // arrange
         address from = address(this);
         address to = address(0x123);
 
@@ -123,18 +111,24 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
         // act mint tokens
         Token.safeBatchTransferFrom(from, to, ids, amounts, data);
 
-
         //assert
-        assertEq(Token.balanceOf(from, Token.Gold_ID()), 1000 - amounts[0], "From address should have reduced Gold balance");
-        assertEq(Token.balanceOf(from, Token.Silver_ID()), 1000 - amounts[1], "From address should have reduced Silver balance");
-        assertEq(Token.balanceOf(from, Token.Bronze_ID()), 1000 - amounts[2], "From address should have reduced Bronze balance");   
-
+        assertEq(
+            Token.balanceOf(from, Token.Gold_ID()), 1000 - amounts[0], "From address should have reduced Gold balance"
+        );
+        assertEq(
+            Token.balanceOf(from, Token.Silver_ID()),
+            1000 - amounts[1],
+            "From address should have reduced Silver balance"
+        );
+        assertEq(
+            Token.balanceOf(from, Token.Bronze_ID()),
+            1000 - amounts[2],
+            "From address should have reduced Bronze balance"
+        );
     }
 
-
-
     function testApprovalAndTransfer() public {
-        //arrange 
+        //arrange
         address operator = address(0x789);
         address from = address(this);
         address to = address(0x456);
@@ -153,12 +147,10 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
         assertTrue(Token.isApprovedForAll(from, operator), "Operator should be approved for all");
     }
 
-
-
     function testBatchMintTokens() public {
         //arrange
         address owner = address(this);
-        address to= address(0x123);
+        address to = address(0x123);
         uint256[] memory ids = new uint256[](3);
         ids[0] = Token.Gold_ID();
         ids[1] = Token.Silver_ID();
@@ -177,20 +169,18 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
         assertEq(Token.balanceOf(to, Token.Gold_ID()), 100, "To address should have Gold balance of 100");
         assertEq(Token.balanceOf(to, Token.Silver_ID()), 200, "To address should have Silver balance of 200");
         assertEq(Token.balanceOf(to, Token.Bronze_ID()), 300, "To address should have Bronze balance of 300");
-
     }
 
-
-    function testBatchMintTokensToZeroAddress() public{
-        //arrange 
+    function testBatchMintTokensToZeroAddress() public {
+        //arrange
         address owner = address(this);
         address to = address(0);
         uint256[] memory ids = new uint256[](3);
         ids[0] = Token.Gold_ID();
-        ids[1] = Token.Silver_ID();     
+        ids[1] = Token.Silver_ID();
         ids[2] = Token.Bronze_ID();
         uint256[] memory amounts = new uint256[](3);
-        amounts[0] = 100;       
+        amounts[0] = 100;
         amounts[1] = 200;
         amounts[2] = 300;
         bytes memory data = "";
@@ -198,12 +188,10 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
         vm.expectRevert("ERC1155: mint to the zero address");
         vm.prank(owner);
         Token.batchMintToken(to, ids, amounts, data);
-        
     }
 
-
     function testBatchMintTokensEmptyIds() public {
-        //arrange 
+        //arrange
         address owner = address(this);
         address to = address(0x123);
         uint256[] memory ids = new uint256[](0); // Empty array
@@ -219,14 +207,13 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
         Token.batchMintToken(to, ids, amounts, data);
     }
 
-
-    function testBatchBurnToken () public {
-        //arrange 
+    function testBatchBurnToken() public {
+        //arrange
         address owner = address(this);
         address to = address(this);
         uint256[] memory ids = new uint256[](3);
         ids[0] = Token.Gold_ID();
-        ids[1] = Token.Silver_ID();     
+        ids[1] = Token.Silver_ID();
         ids[2] = Token.Bronze_ID();
 
         uint256[] memory amounts = new uint256[](3);
@@ -235,22 +222,20 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
         amounts[2] = 300;
         bytes memory data = "";
 
-        // act 
+        // act
         vm.prank(owner);
         Token.batchMintToken(to, ids, amounts, data);
 
         Token.batchBurnToken(owner, ids, amounts);
 
         // assert
-        assertEq(Token.balanceOf(owner, Token.Gold_ID()), 1000 , "Owner should have reduced Gold balance");
+        assertEq(Token.balanceOf(owner, Token.Gold_ID()), 1000, "Owner should have reduced Gold balance");
         assertEq(Token.balanceOf(owner, Token.Silver_ID()), 1000, "Owner should have reduced Silver balance");
         assertEq(Token.balanceOf(owner, Token.Bronze_ID()), 1000, "Owner should have reduced Bronze balance");
     }
 
-
-
     function testSetApprovalForAll() public {
-        //arrange 
+        //arrange
         address operator = address(0x789);
         address owner = address(this);
         address to = address(0x456);
@@ -266,42 +251,89 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
         Token.safeTransferFrom(owner, to, Token.Gold_ID(), 100, "");
 
         assertEq(Token.balanceOf(to, Token.Gold_ID()), 100, "To address should have received tokens");
-        assertEq(Token.balanceOf(owner, Token.Gold_ID()), 1000 - 100, "Owner should have reduced balance"); 
-
+        assertEq(Token.balanceOf(owner, Token.Gold_ID()), 1000 - 100, "Owner should have reduced balance");
     }
 
 
 
-    function testBatchMintTokensToZeroAddress() public {
-        //arrrange 
+    function testBatchBurnTokensToZeroAddress() public {
+        //arrrange
+        address from = address(0);
+        uint256[] memory ids = new uint256[](3);
+        ids[0] = Token.Gold_ID();
+        ids[1] = Token.Silver_ID();
+        ids[2] = Token.Bronze_ID();
+
+        uint256[] memory amounts = new uint256[](3);
+        amounts[0] = 100;
+        amounts[1] = 200;
+        amounts[2] = 300;
+
+        vm.expectRevert("ERC1155: Burn to the zero address");
+        Token.batchBurnToken(from, ids, amounts);
     }
 
 
+    function testApprovedOperatorCanTTransferTokens() public {
+         //arrange
+        address to = address(0x456);
+        address from = address(this);
+        address operator = address(0x789);
+        address owner = address(this);
+        bool approved = true;
 
-/*
+        vm.prank(owner);
+        Token.setApprovalForAll(operator, approved);
 
- function safeTransferFrom(
-        address from,
-        address to,
-        uint256 id,
-        uint256 amount,
-        bytes memory data
-    ) public virtual override {
-        require(
-            from == _msgSender() || isApprovedForAll(from, _msgSender()),
-            "ERC1155: caller is not token owner or approved"
-        );
-        _safeTransferFrom(from, to, id, amount, data);
+        // assert
+        assertTrue(Token.isApprovedForAll(owner, operator), "Operator should be approved for all");
+
+
+        vm.prank(operator);
+        Token.safeTransferFrom(from, to, Token.Gold_ID(), 100, "");
+
+        // assert
+        assertEq(Token.balanceOf(to, Token.Gold_ID()), 100, "To address should have received tokens");
+        assertEq(Token.balanceOf(from, Token.Gold_ID()), 1000 - 100, "From address should have reduced balance");
+
+
     }
 
-function _setApprovalForAll(address owner, address operator, bool approved) internal virtual {
-        require(owner != operator, "ERC1155: setting approval status for self");
-        _operatorApprovals[owner][operator] = approved;
-        emit ApprovalForAll(owner, operator, approved);
+    function testCannotTransferTokensWhenPaused() public {
+        //arrange 
+        address from = address(this);
+        uint256 id = Token.Gold_ID();
+        uint256 amount = 100;
+        bytes memory data = "";
+        address to = address(0x456);
+        Token.mintToken(from, id, amount, data);
+        // Pause the contract
+        Token.pauseContract();
+
+        vm.expectRevert("Pausable: paused");
+        // act transfer tokens
+        Token.safeTransferFrom(from, to, id, amount, data);
     }
 
-*/
+
+    function testMintingTokensWhenPaused() public {
+        //arrange 
+        address from = address(this);
+        uint256 id = Token.Gold_ID();
+        uint256 amount = 100;
+        bytes memory data = "";
+        address to = address(0x456);
+
+        // Pause the contract
+        Token.pauseContract();
+        vm.expectRevert("Pausable: paused");
+        // Mint tokens
+        Token.mintToken(to, id, amount, data);
+        // Pause the contract;
+    }
 }
+   
+
 
 /*
 
@@ -321,9 +353,5 @@ function _setApprovalForAll(address owner, address operator, bool approved) inte
         }
         _burnBatch(account, ids, amounts);
     }
-
-
-
-
 
 */
