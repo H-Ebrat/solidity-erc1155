@@ -11,6 +11,16 @@ contract SimpleERC1155 is ERC1155, Ownable, Pausable {
     uint256 public constant Silver_ID = 1;
     uint256 public constant Bronze_ID = 2;
 
+
+    struct Voucher {
+        address recipient;
+        uint256 tokenId;
+        uint256 amount;
+        uint256 expiryStamp;
+        bytes data;
+        bytes signature;
+    }
+
     event TokenMinted(address indexed to, uint256 indexed id, uint256 amount, bytes data);
 
     // modifier whenNotPaused() {
@@ -82,4 +92,12 @@ contract SimpleERC1155 is ERC1155, Ownable, Pausable {
     function unpauseContract() public onlyOwner {
         _unpause();
     }
+
+
+    function supportsInterface(bytes4 interfaceId) public view virtual override(ERC1155, Ownable) returns (bool) {
+        return super.supportsInterface(interfaceId);
+    }
 }
+
+
+

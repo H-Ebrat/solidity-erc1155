@@ -331,27 +331,10 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
         Token.mintToken(to, id, amount, data);
         // Pause the contract;
     }
+
+
+    
 }
    
 
 
-/*
-
-
-    function batchBurnToken(
-        address account,
-        uint256[] memory ids,
-        uint256[] memory amounts
-    ) public onlyOwner {
-        require(account != address(0),"ERC1155: burn from the zero address");
-        require(ids.length > 0, "ERC1155: no token IDs provided");
-        require(amounts.length > 0, "ERC1155: no amounts provided");
-        require(ids.length == amounts.length, "IDs and amounts length mismatch");
-
-        for(uint256 i = 0; i < ids.length; i++) {
-            require(ids[i] == Gold_ID || ids[i] == Silver_ID || ids[i] == Bronze_ID, "Invalid token ID");
-        }
-        _burnBatch(account, ids, amounts);
-    }
-
-*/
