@@ -97,6 +97,12 @@ contract SimpleERC1155 is ERC1155, Ownable, Pausable {
     function supportsInterface(bytes4 interfaceId) public view virtual override(ERC1155, Ownable) returns (bool) {
         return super.supportsInterface(interfaceId);
     }
+    function setURI(string memory newuri) public onlyOwner {
+        _setURI(newuri);
+    }
+    function getURI() public view returns (string memory) {
+        return uri(0);
+    }
 }
 
 
