@@ -318,7 +318,6 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
 
     function testMintingTokensWhenPaused() public {
         //arrange 
-        address from = address(this);
         uint256 id = Token.Gold_ID();
         uint256 amount = 100;
         bytes memory data = "";

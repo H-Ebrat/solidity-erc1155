@@ -11,6 +11,13 @@ contract SimpleERC1155 is ERC1155, Ownable, Pausable {
     uint256 public constant Silver_ID = 1;
     uint256 public constant Bronze_ID = 2;
 
+    uint256 public signerCount = 0;
+
+
+
+    // Voucher mapping 
+    mapping(bytes32 => bool) public redeemedVouchers;
+    mapping(address => bool) public authorizedSigners;
 
     struct Voucher {
         address recipient;
@@ -22,6 +29,11 @@ contract SimpleERC1155 is ERC1155, Ownable, Pausable {
     }
 
     event TokenMinted(address indexed to, uint256 indexed id, uint256 amount, bytes data);
+    event TokenBurned(address indexed from, uint256 indexed id, uint256 amount);
+    event VoucherRedeemed(address indexed recipient, uint256 indexed tokenId, uint256 amount, bytes data);
+    event SignerAdded(address indexed signer);
+    event SignerRemoved(address indexed signer);
+
 
     // modifier whenNotPaused() {
     //     require(!paused(), "Contract is paused");
@@ -32,6 +44,12 @@ contract SimpleERC1155 is ERC1155, Ownable, Pausable {
         _mint(msg.sender, Gold_ID, 1000, "");
         _mint(msg.sender, Silver_ID, 1000, "");
         _mint(msg.sender, Bronze_ID, 1000, "");
+
+        // Initialize the authorized signers if needed
+        authorizedSigners[msg.sender] = true; // Example: owner is an authorized signer
+        signerCount = 1; // Start with one authorized signer (the owner)
+        emit SignerAdded(msg.sender); // Emit event for the owner being added as a signer
+
     }
 
     function mintToken(address to, uint256 id, uint256 amount, bytes memory data) public whenNotPaused {
@@ -94,15 +112,57 @@ contract SimpleERC1155 is ERC1155, Ownable, Pausable {
     }
 
 
-    function supportsInterface(bytes4 interfaceId) public view virtual override(ERC1155, Ownable) returns (bool) {
-        return super.supportsInterface(interfaceId);
+    function redeem(Voucher memory voucher) public whenNotPaused {
+        bytes32 voucherHash = keccak256(abi.encode(
+            voucher.recipient,
+            voucher.tokenId,
+            voucher.amount,
+            voucher.expiryStamp,
+            voucher.data
+            ));
+
+
+        require(voucher.expiryStamp >= block.timestamp, "Voucher expired");
+        require(voucher.recipient == msg.sender, "Invalid recipient");
+        require(!redeemedVouchers[voucherHash], "Voucher already redeemed");
+        redeemedVouchers[voucherHash] = true;
+
+
+        // Here you would typically verify the signature of the voucher
+        // For simplicity, we are skipping signature verification in this example
+
+        _mint(voucher.recipient, voucher.tokenId, voucher.amount, voucher.data);
+        emit TokenMinted(voucher.recipient, voucher.tokenId, voucher.amount, voucher.data);
+        emit VoucherRedeemed(voucher.recipient, voucher.tokenId, voucher.amount, voucher.data);
     }
-    function setURI(string memory newuri) public onlyOwner {
-        _setURI(newuri);
+
+    function addSigner(address signer ) public onlyOwner {
+        require(signer != address(0), "Signer cannot be the zero address");
+        require(!authorizedSigners[signer], "Signer already exists");
+        authorizedSigners[signer] = true;
+        signerCount++;
+        emit SignerAdded(signer);
     }
-    function getURI() public view returns (string memory) {
-        return uri(0);
-    }
+
+
+    function removeSigner(address signer) public onlyOwner {
+        require(authorizedSigners[signer], "Signer does not exist");
+        require(signer != address(0), "Signer cannot be the zero address");
+        require(signerCount > 1, "Cannot remove the last signer");
+        require(signer != owner(), "Cannot remove the owner as a signer");
+        authorizedSigners[signer] = false;
+        signerCount--;
+        emit SignerRemoved(signer);
+        }
+
+
+        function isAuthorizedSigner(address singer) public view returns (bool) {
+            return authorizedSigners[singer];
+        }
+
+
+    
+
 }
 
 
