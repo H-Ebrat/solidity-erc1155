@@ -161,7 +161,27 @@ contract SimpleERC1155 is ERC1155, Ownable, Pausable {
         }
 
 
-    
+    function recoverSinger(bytes32 messageHash, bytes memory signature) public pure returns (address) {
+        require(messageHash != bytes32(0), "Invalid message hash");
+        require(signature.length == 65, "The signature length is incorrect");
+
+        bytes32 r;
+        bytes32 s;
+        uint8 v;
+
+        assembly {
+            r := mload(add(signature, 32))
+            s := mload(add(signature, 64))
+            v := byte(0, mload(add(signature, 96)))
+        }
+
+        if (v <27) {
+            v += 27;
+        }
+        require (v == 27 || v == 28, "Invalid signature version");
+
+         return ecrecover(messageHash, v, r, s);
+    }
 
 }
 
