@@ -161,26 +161,64 @@ contract SimpleERC1155 is ERC1155, Ownable, Pausable {
         }
 
 
-    function recoverSinger(bytes32 messageHash, bytes memory signature) public pure returns (address) {
-        require(messageHash != bytes32(0), "Invalid message hash");
-        require(signature.length == 65, "The signature length is incorrect");
+    // function recoverSinger(bytes32 messageHash, bytes memory signature) public pure returns (address) {
+    //     require(messageHash != bytes32(0), "Invalid message hash");
+    //     require(signature.length == 65, "The signature length is incorrect");
+
+    //     bytes32 r;
+    //     bytes32 s;
+    //     uint8 v;
+
+    //     assembly {
+    //         r := mload(add(signature, 32))
+    //         s := mload(add(signature, 64))
+    //         v := byte(0, mload(add(signature, 96)))
+    //     }
+
+    //     if (v <27) {
+    //         v += 27;
+    //     }
+    //     require (v == 27 || v == 28, "Invalid signature version");
+
+    //      return ecrecover(messageHash, v, r, s);
+    // }
+
+
+
+    function recoverSigner(bytes32 messagehash, bytes memory signature) public pure returns(address) {
+        require(messagehash != bytes23(0), "Invalid message hash");
+        require(signature.length == 65, "The signature length is not correct");
+
 
         bytes32 r;
         bytes32 s;
         uint8 v;
 
+
+
         assembly {
             r := mload(add(signature, 32))
             s := mload(add(signature, 64))
-            v := byte(0, mload(add(signature, 96)))
+            v := byte(0, mload(signature, 96))
         }
 
-        if (v <27) {
+        if (v > 27) {
             v += 27;
         }
-        require (v == 27 || v == 28, "Invalid signature version");
 
-         return ecrecover(messageHash, v, r, s);
+        require(v== 27 || v ==28, "Invalid signature version");
+
+        return ecrecover(messagehash, v, r, s);
+    }
+
+
+
+    function getSignerCount() public view returns (uint256) {
+        return signerCount;
+    }   
+
+    function isAuthorizedSigner(address signer) public view returns (bool) {
+        return authorizedSigners[signer];
     }
 
 }
