@@ -4,18 +4,18 @@ pragma solidity ^0.8.29;
 import {Ownable} from "lib/openzeppelin-contracts/contracts/access/Ownable.sol";
 import {ERC1155} from "lib/openzeppelin-contracts/contracts/token/ERC1155/ERC1155.sol";
 import {Pausable} from "lib/openzeppelin-contracts/contracts/security/Pausable.sol";
+import {Strings} from "lib/openzeppelin-contracts/contracts/utils/Strings.sol";
 // import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 
 contract SimpleERC1155 is ERC1155, Ownable, Pausable {
     uint256 public constant Gold_ID = 0;
     uint256 public constant Silver_ID = 1;
     uint256 public constant Bronze_ID = 2;
+    string private _baseUri;
 
     uint256 public signerCount = 0;
 
-
-
-    // Voucher mapping 
+    // Voucher mapping
     mapping(bytes32 => bool) public redeemedVouchers;
     mapping(address => bool) public authorizedSigners;
 
@@ -33,7 +33,8 @@ contract SimpleERC1155 is ERC1155, Ownable, Pausable {
     event VoucherRedeemed(address indexed recipient, uint256 indexed tokenId, uint256 amount, bytes data);
     event SignerAdded(address indexed signer);
     event SignerRemoved(address indexed signer);
-
+    event ContractPaused();
+    event ContractUnpaused();
 
     // modifier whenNotPaused() {
     //     require(!paused(), "Contract is paused");
@@ -45,10 +46,26 @@ contract SimpleERC1155 is ERC1155, Ownable, Pausable {
         _mint(msg.sender, Silver_ID, 1000, "");
         _mint(msg.sender, Bronze_ID, 1000, "");
 
+        _baseUri = uri;
+
+
         // Initialize the authorized signers if needed
         authorizedSigners[msg.sender] = true; // Example: owner is an authorized signer
         signerCount = 1; // Start with one authorized signer (the owner)
         emit SignerAdded(msg.sender); // Emit event for the owner being added as a signer
+    }
+
+    function setBaseUri(string memory newBaseURI) public onlyOwner {
+        _setURI(newBaseURI);
+    }
+
+
+    function uri(uint256 tokenId) public view override returns (string memory) {
+    // Optional: keep your require for safety
+    require(tokenId == Gold_ID || tokenId == Silver_ID || tokenId == Bronze_ID, "Invalid token ID");
+    
+    // Concatenate baseURI + tokenId + .json
+    return string(abi.encodePacked(_baseURI, "/", Strings.toString(tokenId), ".json"));
 
     }
 
@@ -111,39 +128,32 @@ contract SimpleERC1155 is ERC1155, Ownable, Pausable {
         _unpause();
     }
 
-
     function redeem(Voucher memory voucher) public whenNotPaused {
-        bytes32 voucherHash = keccak256(abi.encode(
-            voucher.recipient,
-            voucher.tokenId,
-            voucher.amount,
-            voucher.expiryStamp,
-            voucher.data
-            ));
-
+        bytes32 voucherHash =
+            keccak256(abi.encode(voucher.recipient, voucher.tokenId, voucher.amount, voucher.expiryStamp, voucher.data));
 
         require(voucher.expiryStamp >= block.timestamp, "Voucher expired");
         require(voucher.recipient == msg.sender, "Invalid recipient");
         require(!redeemedVouchers[voucherHash], "Voucher already redeemed");
         redeemedVouchers[voucherHash] = true;
 
-
         // Here you would typically verify the signature of the voucher
-        // For simplicity, we are skipping signature verification in this example
+        address signer = recoverSigner(voucherHash, voucher.signature);
+        require(authorizedSigners[signer], "Unauthorized signer");
 
+        // Mint the token to the recipient
         _mint(voucher.recipient, voucher.tokenId, voucher.amount, voucher.data);
         emit TokenMinted(voucher.recipient, voucher.tokenId, voucher.amount, voucher.data);
         emit VoucherRedeemed(voucher.recipient, voucher.tokenId, voucher.amount, voucher.data);
     }
 
-    function addSigner(address signer ) public onlyOwner {
+    function addSigner(address signer) public onlyOwner {
         require(signer != address(0), "Signer cannot be the zero address");
         require(!authorizedSigners[signer], "Signer already exists");
         authorizedSigners[signer] = true;
         signerCount++;
         emit SignerAdded(signer);
     }
-
 
     function removeSigner(address signer) public onlyOwner {
         require(authorizedSigners[signer], "Signer does not exist");
@@ -153,75 +163,31 @@ contract SimpleERC1155 is ERC1155, Ownable, Pausable {
         authorizedSigners[signer] = false;
         signerCount--;
         emit SignerRemoved(signer);
-        }
+    }
 
+    function isAuthorizedSigner(address singer) public view returns (bool) {
+        return authorizedSigners[singer];
+    }
 
-        function isAuthorizedSigner(address singer) public view returns (bool) {
-            return authorizedSigners[singer];
-        }
-
-
-    // function recoverSinger(bytes32 messageHash, bytes memory signature) public pure returns (address) {
-    //     require(messageHash != bytes32(0), "Invalid message hash");
-    //     require(signature.length == 65, "The signature length is incorrect");
-
-    //     bytes32 r;
-    //     bytes32 s;
-    //     uint8 v;
-
-    //     assembly {
-    //         r := mload(add(signature, 32))
-    //         s := mload(add(signature, 64))
-    //         v := byte(0, mload(add(signature, 96)))
-    //     }
-
-    //     if (v <27) {
-    //         v += 27;
-    //     }
-    //     require (v == 27 || v == 28, "Invalid signature version");
-
-    //      return ecrecover(messageHash, v, r, s);
-    // }
-
-
-
-    function recoverSigner(bytes32 messagehash, bytes memory signature) public pure returns(address) {
-        require(messagehash != bytes23(0), "Invalid message hash");
-        require(signature.length == 65, "The signature length is not correct");
-
+    function recoverSigner(bytes32 messageHash, bytes memory signature) public pure returns (address) {
+        require(messageHash != bytes32(0), "Invalid message hash");
+        require(signature.length == 65, "Invalid signature length");
 
         bytes32 r;
         bytes32 s;
         uint8 v;
 
-
-
         assembly {
             r := mload(add(signature, 32))
             s := mload(add(signature, 64))
-            v := byte(0, mload(signature, 96))
+            v := byte(0, mload(add(signature, 96)))
         }
 
-        if (v > 27) {
+        if (v < 27) {
             v += 27;
         }
 
-        require(v== 27 || v ==28, "Invalid signature version");
-
-        return ecrecover(messagehash, v, r, s);
+        require(v == 27 || v == 28, "Invalid signature version");
+        return ecrecover(messageHash, v, r, s);
     }
-
-
-
-    function getSignerCount() public view returns (uint256) {
-        return signerCount;
-    }   
-
-    function isAuthorizedSigner(address signer) public view returns (bool) {
-        return authorizedSigners[signer];
-    }
-
 }
-
-
-

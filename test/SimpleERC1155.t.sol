@@ -254,8 +254,6 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
         assertEq(Token.balanceOf(owner, Token.Gold_ID()), 1000 - 100, "Owner should have reduced balance");
     }
 
-
-
     function testBatchBurnTokensToZeroAddress() public {
         //arrrange
         address from = address(0);
@@ -273,9 +271,8 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
         Token.batchBurnToken(from, ids, amounts);
     }
 
-
     function testApprovedOperatorCanTTransferTokens() public {
-         //arrange
+        //arrange
         address to = address(0x456);
         address from = address(this);
         address operator = address(0x789);
@@ -288,19 +285,16 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
         // assert
         assertTrue(Token.isApprovedForAll(owner, operator), "Operator should be approved for all");
 
-
         vm.prank(operator);
         Token.safeTransferFrom(from, to, Token.Gold_ID(), 100, "");
 
         // assert
         assertEq(Token.balanceOf(to, Token.Gold_ID()), 100, "To address should have received tokens");
         assertEq(Token.balanceOf(from, Token.Gold_ID()), 1000 - 100, "From address should have reduced balance");
-
-
     }
 
     function testCannotTransferTokensWhenPaused() public {
-        //arrange 
+        //arrange
         address from = address(this);
         uint256 id = Token.Gold_ID();
         uint256 amount = 100;
@@ -315,9 +309,8 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
         Token.safeTransferFrom(from, to, id, amount, data);
     }
 
-
     function testMintingTokensWhenPaused() public {
-        //arrange 
+        //arrange
         uint256 id = Token.Gold_ID();
         uint256 amount = 100;
         bytes memory data = "";
@@ -331,9 +324,211 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
         // Pause the contract;
     }
 
+    function testRedeemWithValidSignature() public {
+        //arrange
+        address recipient = address(0x123);
+        uint256 tokenId = Token.Gold_ID();
+        uint256 amount = 100;
+        uint256 expiryStamp = block.timestamp + 1 days;
+        bytes memory data = "";
 
-    
+        uint256 privateKey = 12345;
+        address signer = vm.addr(privateKey);
+
+        // Create a voucher
+        SimpleERC1155.Voucher memory voucher = SimpleERC1155.Voucher({
+            recipient: recipient,
+            tokenId: tokenId,
+            amount: amount,
+            expiryStamp: expiryStamp,
+            data: data,
+            signature: ""
+        });
+
+        // Sign the voucher
+        bytes32 voucherHash =
+            keccak256(abi.encode(voucher.recipient, voucher.tokenId, voucher.amount, voucher.expiryStamp, voucher.data));
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(privateKey, voucherHash);
+        voucher.signature = abi.encodePacked(r, s, v);
+
+        // Add the signer to the contract
+        Token.addSigner(signer);
+        // act redeem the voucher
+        vm.prank(recipient);
+        Token.redeem(voucher);
+        // assert
+        assertEq(Token.balanceOf(recipient, tokenId), amount, "Recipient should have received tokens");
+        assertTrue(Token.redeemedVouchers(voucherHash), "Voucher should be marked as redeemed");
+    }
+
+    function testRedeemWithInvalidSignature() public {
+        address recipient = address(0x123);
+        uint256 tokenId = Token.Gold_ID();
+        uint256 amount = 100;
+        uint256 expiryStamp = block.timestamp + 1 days;
+        bytes memory data = "";
+
+        uint256 privateKey = 12345;
+        address signer = vm.addr(privateKey);
+
+        uint256 invalidPrivateKey = 54321;
+
+        // Create a voucher
+        SimpleERC1155.Voucher memory voucher = SimpleERC1155.Voucher({
+            recipient: recipient,
+            tokenId: tokenId,
+            amount: amount,
+            expiryStamp: expiryStamp,
+            data: data,
+            signature: ""
+        });
+
+        // Sign the voucher
+        bytes32 voucherHash =
+            keccak256(abi.encode(voucher.recipient, voucher.tokenId, voucher.amount, voucher.expiryStamp, voucher.data));
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(invalidPrivateKey, voucherHash);
+        voucher.signature = abi.encodePacked(r, s, v);
+
+        // Add the signer to the contract
+        // act redeem the voucher
+        vm.prank(recipient);
+        vm.expectRevert("Unauthorized signer");
+
+        Token.redeem(voucher);
+    }
+
+    function testRedeemWithUnauthorizedSigner() public {
+        //arrange
+
+        address recipient = address(0x123);
+        uint256 tokenId = Token.Gold_ID();
+        uint256 amount = 100;
+        uint256 expiryStamp = block.timestamp + 1 days;
+        bytes memory data = "";
+        uint256 privateKey = 12345;
+        // Create a voucher
+        SimpleERC1155.Voucher memory voucher = SimpleERC1155.Voucher({
+            recipient: recipient,
+            tokenId: tokenId,
+            amount: amount,
+            expiryStamp: expiryStamp,
+            data: data,
+            signature: ""
+        });
+        // Sign the voucher
+        bytes32 voucherHash =
+            keccak256(abi.encode(voucher.recipient, voucher.tokenId, voucher.amount, voucher.expiryStamp, voucher.data));
+
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(privateKey, voucherHash);
+        voucher.signature = abi.encodePacked(r, s, v);
+        // Do NOT add the signer to the contract
+        // act redeem the voucher
+        vm.prank(recipient);
+        vm.expectRevert("Unauthorized signer");
+        Token.redeem(voucher);
+    }
+
+
+    function testRedeemExpiredVoucher() public {
+        //arrange
+         address recipient = address(0x123);
+        uint256 tokenId = Token.Gold_ID();
+        uint256 amount = 100;
+        uint256 expiryStamp = block.timestamp + 1 days;
+        bytes memory data = "";
+        uint256 privateKey = 12345;
+        // Create a voucher
+        SimpleERC1155.Voucher memory voucher = SimpleERC1155.Voucher({
+            recipient: recipient,
+            tokenId: tokenId,
+            amount: amount,
+            expiryStamp: expiryStamp,
+            data: data,
+            signature: ""
+        });
+        // Sign the voucher
+        bytes32 voucherHash =
+            keccak256(abi.encode(voucher.recipient, voucher.tokenId, voucher.amount, voucher.expiryStamp, voucher.data));
+
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(privateKey, voucherHash);
+        voucher.signature = abi.encodePacked(r, s, v);
+        // Add the signer to the contract
+        Token.addSigner(vm.addr(privateKey));
+        // Fast forward time to expire the voucher
+        vm.warp(block.timestamp + 2 days);
+        // act redeem the voucher
+        vm.prank(recipient);
+        vm.expectRevert("Voucher expired");
+        Token.redeem(voucher);
+
+    }
+
+
 }
-   
 
+// function redeem(Voucher memory voucher) public whenNotPaused {
+//         bytes32 voucherHash = keccak256(abi.encode(
+//             voucher.recipient,
+//             voucher.tokenId,
+//             voucher.amount,
+//             voucher.expiryStamp,
+//             voucher.data
+//             ));
 
+//         require(voucher.expiryStamp >= block.timestamp, "Voucher expired");
+//         require(voucher.recipient == msg.sender, "Invalid recipient");
+//         require(!redeemedVouchers[voucherHash], "Voucher already redeemed");
+//         redeemedVouchers[voucherHash] = true;
+
+//         // Here you would typically verify the signature of the voucher
+//        address signer = recoverSigner(voucherHash, voucher.signature);
+//        require(authorizedSingature[signer], "Unauthorized signer");
+
+//         // Mint the token to the recipient
+//         _mint(voucher.recipient, voucher.tokenId, voucher.amount, voucher.data);
+//         emit TokenMinted(voucher.recipient, voucher.tokenId, voucher.amount, voucher.data);
+//         emit VoucherRedeemed(voucher.recipient, voucher.tokenId, voucher.amount, voucher.data);
+//     }
+
+//     function addSigner(address signer ) public onlyOwner {
+//         require(signer != address(0), "Signer cannot be the zero address");
+//         require(!authorizedSigners[signer], "Signer already exists");
+//         authorizedSigners[signer] = true;
+//         signerCount++;
+//         emit SignerAdded(signer);
+//     }
+
+//     function removeSigner(address signer) public onlyOwner {
+//         require(authorizedSigners[signer], "Signer does not exist");
+//         require(signer != address(0), "Signer cannot be the zero address");
+//         require(signerCount > 1, "Cannot remove the last signer");
+//         require(signer != owner(), "Cannot remove the owner as a signer");
+//         authorizedSigners[signer] = false;
+//         signerCount--;
+//         emit SignerRemoved(signer);
+//         }
+
+//         function isAuthorizedSigner(address singer) public view returns (bool) {
+//             return authorizedSigners[singer];
+//         }
+
+//     function recoverSigner(bytes32 messagehash, bytes memory signature) public view returns (addres){
+//         require(messageHash != bytes32(0), "Invalid message hash");
+//         require(singanture.length == 65, "Invalid signature length");
+
+//         bytes32 r;
+//         bytes32 s;
+//         uint8 v;
+
+//         assembly {
+//             r := mload(add(signature, 32))
+//             s := mload(add(signature, 64))
+//             v := byte(0, mload(add(signature, 96)))
+//         }
+
+//         if (v < 27){
+//             v += 27;
+//         }
+
+//         require(v == 27 || v == 28, "Invalid signature version");
+//         return ecrecover(messageHash, v, r, s);
