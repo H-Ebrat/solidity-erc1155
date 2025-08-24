@@ -367,10 +367,6 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
         uint256 amount = 100;
         uint256 expiryStamp = block.timestamp + 1 days;
         bytes memory data = "";
-
-        uint256 privateKey = 12345;
-        address signer = vm.addr(privateKey);
-
         uint256 invalidPrivateKey = 54321;
 
         // Create a voucher
@@ -428,10 +424,9 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
         Token.redeem(voucher);
     }
 
-
     function testRedeemExpiredVoucher() public {
         //arrange
-         address recipient = address(0x123);
+        address recipient = address(0x123);
         uint256 tokenId = Token.Gold_ID();
         uint256 amount = 100;
         uint256 expiryStamp = block.timestamp + 1 days;
@@ -460,75 +455,6 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
         vm.prank(recipient);
         vm.expectRevert("Voucher expired");
         Token.redeem(voucher);
-
     }
-
-
 }
 
-// function redeem(Voucher memory voucher) public whenNotPaused {
-//         bytes32 voucherHash = keccak256(abi.encode(
-//             voucher.recipient,
-//             voucher.tokenId,
-//             voucher.amount,
-//             voucher.expiryStamp,
-//             voucher.data
-//             ));
-
-//         require(voucher.expiryStamp >= block.timestamp, "Voucher expired");
-//         require(voucher.recipient == msg.sender, "Invalid recipient");
-//         require(!redeemedVouchers[voucherHash], "Voucher already redeemed");
-//         redeemedVouchers[voucherHash] = true;
-
-//         // Here you would typically verify the signature of the voucher
-//        address signer = recoverSigner(voucherHash, voucher.signature);
-//        require(authorizedSingature[signer], "Unauthorized signer");
-
-//         // Mint the token to the recipient
-//         _mint(voucher.recipient, voucher.tokenId, voucher.amount, voucher.data);
-//         emit TokenMinted(voucher.recipient, voucher.tokenId, voucher.amount, voucher.data);
-//         emit VoucherRedeemed(voucher.recipient, voucher.tokenId, voucher.amount, voucher.data);
-//     }
-
-//     function addSigner(address signer ) public onlyOwner {
-//         require(signer != address(0), "Signer cannot be the zero address");
-//         require(!authorizedSigners[signer], "Signer already exists");
-//         authorizedSigners[signer] = true;
-//         signerCount++;
-//         emit SignerAdded(signer);
-//     }
-
-//     function removeSigner(address signer) public onlyOwner {
-//         require(authorizedSigners[signer], "Signer does not exist");
-//         require(signer != address(0), "Signer cannot be the zero address");
-//         require(signerCount > 1, "Cannot remove the last signer");
-//         require(signer != owner(), "Cannot remove the owner as a signer");
-//         authorizedSigners[signer] = false;
-//         signerCount--;
-//         emit SignerRemoved(signer);
-//         }
-
-//         function isAuthorizedSigner(address singer) public view returns (bool) {
-//             return authorizedSigners[singer];
-//         }
-
-//     function recoverSigner(bytes32 messagehash, bytes memory signature) public view returns (addres){
-//         require(messageHash != bytes32(0), "Invalid message hash");
-//         require(singanture.length == 65, "Invalid signature length");
-
-//         bytes32 r;
-//         bytes32 s;
-//         uint8 v;
-
-//         assembly {
-//             r := mload(add(signature, 32))
-//             s := mload(add(signature, 64))
-//             v := byte(0, mload(add(signature, 96)))
-//         }
-
-//         if (v < 27){
-//             v += 27;
-//         }
-
-//         require(v == 27 || v == 28, "Invalid signature version");
-//         return ecrecover(messageHash, v, r, s);

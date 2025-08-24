@@ -35,19 +35,19 @@ contract SimpleERC1155 is ERC1155, Ownable, Pausable {
     event SignerRemoved(address indexed signer);
     event ContractPaused();
     event ContractUnpaused();
+    event BaseURIUpdated(string newBaseURI);
 
     // modifier whenNotPaused() {
     //     require(!paused(), "Contract is paused");
     //     _;
     // }
 
-    constructor(string memory uri) ERC1155(uri) {
+    constructor(string memory baseUri) ERC1155(baseUri) {
         _mint(msg.sender, Gold_ID, 1000, "");
         _mint(msg.sender, Silver_ID, 1000, "");
         _mint(msg.sender, Bronze_ID, 1000, "");
 
-        _baseUri = uri;
-
+        _baseUri = baseUri;
 
         // Initialize the authorized signers if needed
         authorizedSigners[msg.sender] = true; // Example: owner is an authorized signer
@@ -55,18 +55,17 @@ contract SimpleERC1155 is ERC1155, Ownable, Pausable {
         emit SignerAdded(msg.sender); // Emit event for the owner being added as a signer
     }
 
-    function setBaseUri(string memory newBaseURI) public onlyOwner {
-        _setURI(newBaseURI);
+    function setBaseURI(string memory newBaseURI) public onlyOwner {
+        _baseUri = newBaseURI;
+        emit BaseURIUpdated(newBaseURI);// Emitting event with tokenId 0 as a placeholder
     }
 
-
     function uri(uint256 tokenId) public view override returns (string memory) {
-    // Optional: keep your require for safety
-    require(tokenId == Gold_ID || tokenId == Silver_ID || tokenId == Bronze_ID, "Invalid token ID");
-    
-    // Concatenate baseURI + tokenId + .json
-    return string(abi.encodePacked(_baseURI, "/", Strings.toString(tokenId), ".json"));
+        // Optional: keep your require for safety
+        require(tokenId == Gold_ID || tokenId == Silver_ID || tokenId == Bronze_ID, "Invalid token ID");
 
+        // Concatenate baseURI + tokenId + .json
+        return string(abi.encodePacked(_baseUri, "/", Strings.toString(tokenId), ".json"));
     }
 
     function mintToken(address to, uint256 id, uint256 amount, bytes memory data) public whenNotPaused {
