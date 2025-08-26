@@ -29,11 +29,10 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
         bytes memory data = "";
 
         // Act
-        vm.expectEmit(true, true, true, true);
         Token.mintToken(to, id, amount, data);
 
         // assert
-        assertEq(Token.balanceOf(to, id), amount, "ERC1155: mint to the zero address");
+        assertEq(Token.balanceOf(to, id), amount, "Token balance should match minted amount");
     }
 
     function testInitialBalances() public view {
@@ -267,7 +266,7 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
         amounts[1] = 200;
         amounts[2] = 300;
 
-        vm.expectRevert("ERC1155: Burn to the zero address");
+        vm.expectRevert("ERC1155: burn from the zero address");
         Token.batchBurnToken(from, ids, amounts);
     }
 

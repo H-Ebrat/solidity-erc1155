@@ -5,7 +5,6 @@ import {Ownable} from "lib/openzeppelin-contracts/contracts/access/Ownable.sol";
 import {ERC1155} from "lib/openzeppelin-contracts/contracts/token/ERC1155/ERC1155.sol";
 import {Pausable} from "lib/openzeppelin-contracts/contracts/security/Pausable.sol";
 import {Strings} from "lib/openzeppelin-contracts/contracts/utils/Strings.sol";
-// import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 
 contract SimpleERC1155 is ERC1155, Ownable, Pausable {
     uint256 public constant Gold_ID = 0;
@@ -37,11 +36,6 @@ contract SimpleERC1155 is ERC1155, Ownable, Pausable {
     event ContractUnpaused();
     event BaseURIUpdated(string newBaseURI);
 
-    // modifier whenNotPaused() {
-    //     require(!paused(), "Contract is paused");
-    //     _;
-    // }
-
     constructor(string memory baseUri) ERC1155(baseUri) {
         _mint(msg.sender, Gold_ID, 1000, "");
         _mint(msg.sender, Silver_ID, 1000, "");
@@ -49,22 +43,19 @@ contract SimpleERC1155 is ERC1155, Ownable, Pausable {
 
         _baseUri = baseUri;
 
-        // Initialize the authorized signers if needed
-        authorizedSigners[msg.sender] = true; // Example: owner is an authorized signer
-        signerCount = 1; // Start with one authorized signer (the owner)
-        emit SignerAdded(msg.sender); // Emit event for the owner being added as a signer
+        // Initialize the deployer as the first authorized signer
+        authorizedSigners[msg.sender] = true;
+        signerCount = 1;
+        emit SignerAdded(msg.sender);
     }
 
     function setBaseURI(string memory newBaseURI) public onlyOwner {
         _baseUri = newBaseURI;
-        emit BaseURIUpdated(newBaseURI);// Emitting event with tokenId 0 as a placeholder
+        emit BaseURIUpdated(newBaseURI);
     }
 
     function uri(uint256 tokenId) public view override returns (string memory) {
-        // Optional: keep your require for safety
         require(tokenId == Gold_ID || tokenId == Silver_ID || tokenId == Bronze_ID, "Invalid token ID");
-
-        // Concatenate baseURI + tokenId + .json
         return string(abi.encodePacked(_baseUri, "/", Strings.toString(tokenId), ".json"));
     }
 
@@ -188,5 +179,12 @@ contract SimpleERC1155 is ERC1155, Ownable, Pausable {
 
         require(v == 27 || v == 28, "Invalid signature version");
         return ecrecover(messageHash, v, r, s);
+    }
+
+
+
+
+    function getBaseURI() public view returns (string memory) {
+        return _baseUri;
     }
 }
