@@ -10,6 +10,8 @@ contract SimpleERC1155 is ERC1155, Ownable, Pausable {
     uint256 public constant Gold_ID = 0;
     uint256 public constant Silver_ID = 1;
     uint256 public constant Bronze_ID = 2;
+
+
     string private _baseUri;
 
     uint256 public signerCount = 0;
@@ -17,6 +19,9 @@ contract SimpleERC1155 is ERC1155, Ownable, Pausable {
     // Voucher mapping
     mapping(bytes32 => bool) public redeemedVouchers;
     mapping(address => bool) public authorizedSigners;
+
+    uint256[50] private __gap;
+
 
     struct Voucher {
         address recipient;
@@ -181,10 +186,4 @@ contract SimpleERC1155 is ERC1155, Ownable, Pausable {
         return ecrecover(messageHash, v, r, s);
     }
 
-
-
-
-    function getBaseURI() public view returns (string memory) {
-        return _baseUri;
-    }
 }
