@@ -32,3 +32,5 @@ forge script script/DeploySimpleERC1155.s.sol:DeploySImpleERC1155 \
 echo "✅ Deployment completed!"
 echo "📋 Check the broadcast folder for deployment details"
 
+
+

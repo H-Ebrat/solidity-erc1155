@@ -1,12 +1,19 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.29;
 
-import {Ownable} from "lib/openzeppelin-contracts/contracts/access/Ownable.sol";
-import {ERC1155} from "lib/openzeppelin-contracts/contracts/token/ERC1155/ERC1155.sol";
-import {Pausable} from "lib/openzeppelin-contracts/contracts/security/Pausable.sol";
+import {OwnableUpgradeable} from "lib/openzeppelin-contracts-upgradeable/contracts/access/OwnableUpgradeable.sol";
+import {ERC1155Upgradeable} from "lib/openzeppelin-contracts-upgradeable/contracts/token/ERC1155/ERC1155Upgradeable.sol";
+import {PausableUpgradeable} from "lib/openzeppelin-contracts-upgradeable/contracts/utils/PausableUpgradeable.sol";
 import {Strings} from "lib/openzeppelin-contracts/contracts/utils/Strings.sol";
+import {UUPSUpgradeable} from "lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/UUPSUpgradeable.sol";
 
-contract SimpleERC1155 is ERC1155, Ownable, Pausable {
+contract SimpleERC1155 is 
+ERC1155Upgradeable,
+OwnableUpgradeable,
+PausableUpgradeable, 
+UUPSUpgradeable {
+
+
     uint256 public constant Gold_ID = 0;
     uint256 public constant Silver_ID = 1;
     uint256 public constant Bronze_ID = 2;
@@ -21,6 +28,11 @@ contract SimpleERC1155 is ERC1155, Ownable, Pausable {
     mapping(address => bool) public authorizedSigners;
 
     uint256[50] private __gap;
+
+
+    uint256 public upgradeDelay  = 2 days;
+    uint256 public upgradeScheduledTime ;
+
 
 
     struct Voucher {
@@ -40,8 +52,17 @@ contract SimpleERC1155 is ERC1155, Ownable, Pausable {
     event ContractPaused();
     event ContractUnpaused();
     event BaseURIUpdated(string newBaseURI);
+    event UpgradeScheduled(address newImplementation, uint256 scheduledTime);
+    event UpgradeExecuted(address newImplementation);
+   
 
-    constructor(string memory baseUri) ERC1155(baseUri) {
+
+    function initialize(string memory baseUri) public initializer {
+        __ERC1155_init(baseUri);
+        __Ownable_init();
+        __Pausable_init();
+        __UUPSUpgradeable_init();
+
         _mint(msg.sender, Gold_ID, 1000, "");
         _mint(msg.sender, Silver_ID, 1000, "");
         _mint(msg.sender, Bronze_ID, 1000, "");
@@ -53,6 +74,21 @@ contract SimpleERC1155 is ERC1155, Ownable, Pausable {
         signerCount = 1;
         emit SignerAdded(msg.sender);
     }
+
+
+    function scheduleUpgrade(address newImplementation) external onlyOwner {
+        require(newImplementation != address(0), "New implementation is the zero address");
+        upgradeScheduledTime = block.timestamp + upgradeDelay;
+        emit UpgradeScheduled(newImplementation, upgradeScheduledTime);
+    }
+    
+    function _authorizeUpgrade(address newImplementation) internal override onlyOwner {
+        require(newImplementation != address(0), "New implementation is the zero address");
+        require(block.timestamp >= upgradeScheduledTime, "Upgrade not scheduled or delay not passed");
+        upgradeScheduledTime = 0; // Reset the scheduled time after upgrade
+        emit UpgradeExecuted(newImplementation);
+    }
+
 
     function setBaseURI(string memory newBaseURI) public onlyOwner {
         _baseUri = newBaseURI;
@@ -104,16 +140,17 @@ contract SimpleERC1155 is ERC1155, Ownable, Pausable {
         _burnBatch(account, ids, amounts);
     }
 
-    function _beforeTokenTransfer(
-        address operator,
-        address from,
-        address to,
-        uint256[] memory ids,
-        uint256[] memory amounts,
-        bytes memory data
-    ) internal override whenNotPaused {
-        super._beforeTokenTransfer(operator, from, to, ids, amounts, data);
-    }
+    // function _beforeTokenTransfer(
+    //     address operator,
+    //     address from,
+    //     address to,
+    //     uint256[] memory ids,
+    //     uint256[] memory amounts,
+    //     bytes memory data
+    // ) internal override (ERC1155Upgradeable, PausableUpgradeable) whenNotPaused {
+    //     super._beforeTokenTransfer(operator, from, to, ids, amounts, data);
+    // }
+
 
     function pauseContract() public onlyOwner {
         _pause();
