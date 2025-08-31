@@ -6,22 +6,23 @@ import {SimpleERC1155} from "../src/SimpleERC1155.sol";
 
 
 
-contract DeploySImpleERC1155 is Script{
+contract DeploySimpleERC1155 is Script{
     function run() external returns (SimpleERC1155) {
 
 
         string memory baseUri = "https://example.com/metadata";
         vm.startBroadcast();
-        SimpleERC1155 simpleERC1155 = new SimpleERC1155(baseUri);
+        SimpleERC1155 simpleERC1155 = new SimpleERC1155();
+        simpleERC1155.initialize(baseUri);
         vm.stopBroadcast();
 
         return simpleERC1155;
     }
 }
 
-// Example deployment command:
+// // Example deployment command:
 // forge script script/DeploySimpleERC1155.s.sol:DeploySImpleERC1155 \
-//   --rpc-url $SEPOLIA_RPC_URL \
+//   --rpc-url http://localhost:8545 \
 //   --private-key $PRIVATE_KEY \
 //   --broadcast \
 //   --verify

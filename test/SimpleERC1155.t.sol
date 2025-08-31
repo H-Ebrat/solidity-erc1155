@@ -11,7 +11,8 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
     SimpleERC1155 public Token;
 
     function setUp() public {
-        Token = new SimpleERC1155("");
+        Token = new SimpleERC1155();
+        Token.initialize("");
         // Mint initial tokens
 
         // Token.mintToken(address(this), Token.Gold_ID(), 1000, "");
@@ -20,6 +21,38 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
 
         // constructor already mints initial tokens ^^^^^
     }
+
+
+
+    function testInitialize() public {
+        assertEq(Token.owner(), address(this), "Owner should be deployer");
+    }
+
+
+    function testReinitialize () public {
+        vm.expectRevert("Initializable: contract is already initialized");
+        Token.initialize("");
+    }
+
+    /**  function initialize(string memory baseUri) public initializer {
+        __ERC1155_init(baseUri);
+        __Ownable_init(msg.sender);
+        __Pausable_init();
+        __UUPSUpgradeable_init();
+
+        _mint(msg.sender, Gold_ID, 1000, "");
+        _mint(msg.sender, Silver_ID, 1000, "");
+        _mint(msg.sender, Bronze_ID, 1000, "");
+
+        _baseUri = baseUri;
+
+        // Initialize the deployer as the first authorized signer
+        authorizedSigners[msg.sender] = true;
+        signerCount = 1;
+        emit SignerAdded(msg.sender);
+    }
+ */
+
 
     function testMintToken() public {
         //arrange
@@ -457,3 +490,7 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
     }
 }
 
+//0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
+
+// Anvil logic contract address: 0x5FbDB2315678afecb367f032d93F642f64180aa3 
+// sepolia logic contract address: 0xE25ffB32493E51a1E03b60AC64014e4fB8d145AE
