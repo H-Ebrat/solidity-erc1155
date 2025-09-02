@@ -488,6 +488,42 @@ contract SimpleERC1155Test is Test, ERC1155Holder {
         vm.expectRevert("Voucher expired");
         Token.redeem(voucher);
     }
+
+
+    function testRedeemAlreadyUsedVoucher() public {
+        //arrange
+        address recipient = address(0x123);
+        uint256 tokenId = Token.Gold_ID();
+        uint256 amount = 100;
+        uint256 expiryStamp = block.timestamp + 1 days;
+        bytes memory data = "";
+        uint256 privateKey = 12345;
+        address signer = vm.addr(privateKey);
+        // Create a voucher
+        SimpleERC1155.Voucher memory voucher = SimpleERC1155.Voucher({
+            recipient: recipient,
+            tokenId: tokenId,
+            amount: amount,
+            expiryStamp: expiryStamp,
+            data: data,
+            signature: ""
+        });
+        // Sign the voucher
+        bytes32 voucherHash =
+            keccak256(abi.encode(voucher.recipient, voucher.tokenId, voucher.amount, voucher.expiryStamp, voucher.data));
+
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(privateKey, voucherHash);
+        voucher.signature = abi.encodePacked(r, s, v);
+        // Add the signer to the contract
+        Token.addSigner(signer);
+        // act redeem the voucher first time
+        vm.prank(recipient);
+        Token.redeem(voucher);
+        // act redeem the voucher second time
+        vm.prank(recipient);
+        vm.expectRevert("Voucher already redeemed");
+        Token.redeem(voucher);
+    }
 }
 
 //0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
