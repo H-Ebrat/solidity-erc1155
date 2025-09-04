@@ -9,8 +9,8 @@ if [ -z "$SEPOLIA_RPC_URL" ]; then
     exit 1
 fi
 
-if [ -z "$PRIVATE_KEY" ]; then
-    echo "Error: PRIVATE_KEY is not set in .env file"
+if [ -z "$SEPOLIA_PRIVATE_KEY" ]; then
+    echo "Error: SEPOLIA_PRIVATE_KEY is not set in .env file"
     exit 1
 fi
 
@@ -22,15 +22,14 @@ forge build
 
 # Deploy using the script
 echo "🔧 Deploying contract..."
-forge script script/DeploySimpleERC1155.s.sol:DeploySImpleERC1155 \
+forge script script/DeploySimpleERC1155.s.sol:DeploySimpleERC1155 \
     --rpc-url $SEPOLIA_RPC_URL \
-    --private-key $PRIVATE_KEY \
-    --broadcast \
-    --verify \
-    --etherscan-api-key $ETHERSCAN_API_KEY
+    --private-key $SEPOLIA_PRIVATE_KEY \
+    --broadcast
 
 echo "✅ Deployment completed!"
 echo "📋 Check the broadcast folder for deployment details"
+
 
 
 
